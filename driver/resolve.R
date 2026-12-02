@@ -383,7 +383,9 @@ ir_install_records <- function(res) {
     repository <- ir_is_standard_resolved_ref(res[i, , drop = FALSE])
     record$Source <- if (repository) "URL" else res$type[[i]]
     if (repository) record$RemoteType <- "url"
-    if (res$type[[i]] == "local") record$Path <- res$remote[[i]]$path
+    # renv records local sources in RemoteUrl. A Path field also queues
+    # directories for download, where curl can return a directory listing.
+    if (res$type[[i]] == "local") record$RemoteUrl <- res$remote[[i]]$path
     record$Cacheable <- res$ir_cacheable[[i]]
     record$Hash <- secretbase::sha256(paste("ir-installed-artifact-v1",
                                           ir_install_spec(res, i),
