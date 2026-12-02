@@ -64,7 +64,12 @@ ir_test_renv_code <- function() {
 ir_test_write_renv <- function(lib, code = ir_test_renv_code(),
                                version = "1.2.0",
                                built = as.character(getRversion())) {
-  namespace <- if (grepl("restore <-", code, fixed = TRUE)) "export(restore)" else "export(use)"
+  namespace <- "export(use)"
+  if (grepl("restore <-", code, fixed = TRUE)) {
+    # The fixture restores into the target library without consulting .Library.
+    code <- paste("use <- function(library, isolate, sandbox) invisible()", code, sep = "\n")
+    namespace <- c(namespace, "export(restore)")
+  }
   # This fixture materializes libraries directly and has no package cache.
   namespace <- c(namespace, "export(config)")
   code <- paste("config <- list(cache.enabled = function() FALSE)", code,

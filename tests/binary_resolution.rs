@@ -869,7 +869,7 @@ fn post_install_validation_ignores_stale_package_inventory() {
 fn system_library_cannot_supply_packages_for_the_resolved_library() {
     let repo = Repository::cache_fixture();
     let first = temp_dir("ir-system-library-seed");
-    let system = temp_dir("ir-system-library");
+    let system = base_r_library("ir-system-library");
     // Seed a disposable R system library with the exact selected artifact,
     // including its installation provenance, without touching the host library.
     let out = repo
@@ -877,11 +877,7 @@ fn system_library_cannot_supply_packages_for_the_resolved_library() {
         .env("IR_TEST_SYSTEM_LIBRARY", &system)
         .args([
             "-e",
-            r#"
-base <- rownames(utils::installed.packages(.Library, priority = c("base", "recommended")))
-packages <- c(file.path(.Library, base), find.package("iridentity"))
-stopifnot(file.copy(packages, Sys.getenv("IR_TEST_SYSTEM_LIBRARY"), recursive = TRUE))
-"#,
+            "stopifnot(file.copy(find.package('iridentity'), Sys.getenv('IR_TEST_SYSTEM_LIBRARY'), recursive = TRUE))",
         ])
         .output()
         .unwrap();
