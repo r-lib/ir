@@ -2,9 +2,8 @@
 #
 #   irm https://raw.githubusercontent.com/r-lib/ir/main/scripts/install.ps1 | iex
 #
-# Downloads the latest Windows release archive, verifies it runs, and installs
-# `ir.exe` and `rx.exe` into $env:IR_INSTALL_DIR (default $HOME\bin). The x64
-# build runs on both x64 and arm64 Windows (via emulation). The install
+# Downloads the native Windows release archive, verifies it runs, and installs
+# `ir.exe` and `rx.exe` into $env:IR_INSTALL_DIR (default $HOME\bin). The install
 # directory is added to the user PATH unless IR_NO_MODIFY_PATH is set.
 
 $ErrorActionPreference = "Stop"
@@ -12,7 +11,13 @@ $ErrorActionPreference = "Stop"
 $Owner = "r-lib"
 $Repo = "ir"
 $App = "ir"
-$Target = "x86_64-pc-windows-msvc"
+# Read the machine architecture even when PowerShell runs under emulation.
+$arch = [Environment]::GetEnvironmentVariable("PROCESSOR_ARCHITECTURE", "Machine")
+$Target = switch ($arch) {
+    "ARM64" { "aarch64-pc-windows-msvc" }
+    "AMD64" { "x86_64-pc-windows-msvc" }
+    default { throw "unsupported Windows architecture: $arch" }
+}
 $RigInstallUrl = "https://github.com/r-lib/rig#id-windows"
 
 $url = "https://github.com/$Owner/$Repo/releases/latest/download/$App-$Target.zip"
