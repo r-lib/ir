@@ -437,7 +437,7 @@ fn package_executables_in_dir(
         if !path.is_file() {
             continue;
         }
-        if rapp_frontend.is_some() && is_rapp_frontend_alias(&path, dir.kind) {
+        if rapp_frontend.is_some() && is_rapp_frontend_alias(&path) {
             continue;
         }
         let Some(executable) =
@@ -450,11 +450,11 @@ fn package_executables_in_dir(
     Ok(executables)
 }
 
-fn is_rapp_frontend_alias(path: &Path, dir_kind: PackageExecutableDirKind) -> bool {
+fn is_rapp_frontend_alias(path: &Path) -> bool {
     let name = if path
         .extension()
         .and_then(OsStr::to_str)
-        .is_some_and(|ext| is_package_executable_launcher_suffix(ext, dir_kind))
+        .is_some_and(is_package_executable_launcher_suffix)
     {
         path.file_stem()
     } else {
@@ -560,7 +560,7 @@ fn package_executable_launcher_name(
         && path
             .extension()
             .and_then(OsStr::to_str)
-            .is_some_and(|ext| is_package_executable_launcher_suffix(ext, dir_kind))
+            .is_some_and(is_package_executable_launcher_suffix)
     {
         path.file_stem()
             .and_then(OsStr::to_str)
@@ -584,17 +584,9 @@ fn package_executable_launcher_name(
     Ok(name)
 }
 
-fn is_package_executable_launcher_suffix(ext: &str, _dir_kind: PackageExecutableDirKind) -> bool {
-    if ext.eq_ignore_ascii_case("R") {
-        return true;
-    }
-
-    #[cfg(not(unix))]
-    if ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat") {
-        return true;
-    }
-
-    false
+fn is_package_executable_launcher_suffix(ext: &str) -> bool {
+    ext.eq_ignore_ascii_case("R")
+        || (cfg!(not(unix)) && (ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat")))
 }
 
 struct PackageLauncherMetadata {

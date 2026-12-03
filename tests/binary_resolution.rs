@@ -866,6 +866,41 @@ fn post_install_validation_ignores_stale_package_inventory() {
 }
 
 #[test]
+fn system_library_cannot_supply_packages_for_the_resolved_library() {
+    let repo = Repository::cache_fixture();
+    let first = temp_dir("ir-system-library-seed");
+    let system = base_r_library("ir-system-library");
+    // Seed a disposable R system library with the exact selected artifact,
+    // including its installation provenance, without touching the host library.
+    let out = repo
+        .command(&first, None, &["iridentity"])
+        .env("IR_TEST_SYSTEM_LIBRARY", &system)
+        .args([
+            "-e",
+            "stopifnot(file.copy(find.package('iridentity'), Sys.getenv('IR_TEST_SYSTEM_LIBRARY'), recursive = TRUE))",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&out);
+
+    let second = temp_dir("ir-system-library-resolution");
+    let out = repo
+        .command(&second, None, &["iridentity"])
+        .env("R_PROFILE", fixture("system-library.R"))
+        .env("IR_TEST_SYSTEM_LIBRARY", &system)
+        .args([
+            "-e",
+            r#"
+stopifnot(dir.exists(file.path(.libPaths()[1L], "iridentity")),
+          iridentity::artifact() == "binary")
+"#,
+        ])
+        .output()
+        .unwrap();
+    assert_success(&out);
+}
+
+#[test]
 fn user_library_does_not_supply_installed_resolution_candidates() {
     let repo = Repository::new();
     let cache = temp_dir("ir-binary-user-library-cache");

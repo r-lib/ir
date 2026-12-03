@@ -93,7 +93,7 @@ fn render_quarto_installs_missing_reticulate_with_plain_pak_ref() {
     let cache_dir = temp_dir("ir-render-python-missing-reticulate-cache");
     let bin_dir = temp_dir("ir-render-python-missing-reticulate-bin");
     let user_library = temp_dir("ir-render-python-missing-reticulate-user-library");
-    let site_library = temp_dir("ir-render-python-missing-reticulate-site-library");
+    let system_library = base_r_library("ir-render-python-missing-reticulate-system-library");
     let staged_library = temp_dir("ir-render-python-missing-reticulate-staged-library");
     let doc = temp_path("ir-render-python-missing-reticulate", "qmd");
     let fake_python = bin_dir.join("python");
@@ -220,7 +220,10 @@ ir:
         .env("IR_TEST_RETICULATE_PATH", staged_library.join("reticulate"))
         .env("IR_TEST_PYTHON", &fake_python)
         .env("R_LIBS_USER", &user_library)
-        .env("R_LIBS_SITE", &site_library)
+        .env("R_LIBS_SITE", "NULL")
+        .env("IR_TEST_SYSTEM_LIBRARY", &system_library)
+        .env("R_PROFILE", fixture("system-library.R"))
+        .env("R_PROFILE_USER", bin_dir.join("absent"))
         .env_remove("R_LIBS")
         .args(["render", "--isolated", "--vanilla", "--rscript"])
         .arg(rscript())

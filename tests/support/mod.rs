@@ -61,6 +61,26 @@ pub(crate) fn rscript_command() -> Command {
     command
 }
 
+// Use with the system-library.R startup fixture to model a clean or populated
+// system library without modifying the selected R installation.
+pub(crate) fn base_r_library(prefix: &str) -> TempPath {
+    let library = temp_dir(prefix);
+    let out = rscript_command()
+        .args([
+            "--vanilla",
+            "-e",
+            r#"
+packages <- rownames(utils::installed.packages(.Library, priority = c("base", "recommended")))
+stopifnot(file.copy(file.path(.Library, packages), commandArgs(TRUE)[1L], recursive = TRUE))
+"#,
+        ])
+        .arg(&library)
+        .output()
+        .unwrap();
+    assert_success(&out);
+    library
+}
+
 // For fixtures that supply fake Python without invoking uv.
 pub(crate) fn remove_uv_resolver_env(command: &mut Command) {
     for (name, _) in std::env::vars_os() {

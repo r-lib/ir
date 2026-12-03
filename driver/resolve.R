@@ -383,7 +383,9 @@ ir_install_records <- function(res) {
     repository <- ir_is_standard_resolved_ref(res[i, , drop = FALSE])
     record$Source <- if (repository) "URL" else res$type[[i]]
     if (repository) record$RemoteType <- "url"
-    if (res$type[[i]] == "local") record$Path <- res$remote[[i]]$path
+    # renv records local sources in RemoteUrl. A Path field also queues
+    # directories for download, where curl can return a directory listing.
+    if (res$type[[i]] == "local") record$RemoteUrl <- res$remote[[i]]$path
     record$Cacheable <- res$ir_cacheable[[i]]
     record$Hash <- secretbase::sha256(paste("ir-installed-artifact-v1",
                                           ir_install_spec(res, i),
@@ -451,6 +453,12 @@ ir_restore <- function(res, library, repos) {
       locks[[length(locks) + 1L]] <- lock
     }
   }
+
+  # restore() also consults .Library. When it contains a resolved package,
+  # expose only base and recommended packages there so a matching system copy
+  # cannot satisfy the lockfile. Keep the resolver tooling on the search path.
+  if (any(dir.exists(file.path(.Library, res$package))))
+    renv::use(library = .libPaths()[[1L]], isolate = FALSE, sandbox = TRUE)
 
   # renv's own lock covers publication, but not reads. Keep cooperating IR
   # restores serialized until their independent library copies are complete.
