@@ -31,11 +31,12 @@ used by `scripts/check.sh`. It:
 5. Changes both Cargo files to `VERSION+dev`, commits and pushes that change,
    then waits for its CI run.
 
-The release workflow builds and validates five platform archives and five
-platform wheels. It publishes `SHA256SUMS.txt` with the GitHub Release, then
+The release workflow builds an archive and a wheel for each of macOS, Linux,
+and Windows on ARM64 and x86-64. On each target it installs the archive with
+the platform installer and the wheel with `uv`, then runs `ir` and `rx` from
+each installation. It publishes `SHA256SUMS.txt` with the GitHub Release, then
 publishes the wheels to PyPI through Trusted Publishing. It does not publish a
-source distribution. The local script tests the archive for its host and the
-workflow verifies each wheel before publishing it.
+source distribution. The local script also tests the published archive for its host.
 
 The script follows one happy path and stops at the first failure. It does not
 undo or resume partial releases. Inspect the Git commits, tag, Actions runs,

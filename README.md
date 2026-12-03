@@ -60,6 +60,8 @@ pak selects the Bioconductor release compatible with the selected R.
 
 ## Install
 
+GitHub releases and PyPI provide native builds for macOS, Linux, and Windows on both ARM64 and x86-64.
+
 Install from PyPI with `uv`:
 
 ```sh

@@ -9,6 +9,12 @@ name: Release
 # existing tag, follow the PyPI recovery limits in RELEASE.md.
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/install.sh"
+      - "scripts/install.ps1"
+      - "pyproject.toml"
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
@@ -51,6 +57,9 @@ jobs:
           - os: windows-2022
             target: x86_64-pc-windows-msvc
             archive: ir-x86_64-pc-windows-msvc.zip
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            archive: ir-aarch64-pc-windows-msvc.zip
 
     steps:
       - uses: actions/checkout@v4
@@ -67,19 +76,6 @@ jobs:
 
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
-
-      - name: Smoke test
-        if: runner.os != 'Windows'
-        run: |
-          ./target/${{ matrix.target }}/release/ir --help
-          ./target/${{ matrix.target }}/release/rx --help
-
-      - name: Smoke test (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          .\target\${{ matrix.target }}\release\ir.exe --help
-          .\target\${{ matrix.target }}\release\rx.exe --help
 
       - name: Package
         if: runner.os != 'Windows'
@@ -107,6 +103,35 @@ jobs:
           Push-Location dist
           Compress-Archive -Path "ir-${{ matrix.target }}" -DestinationPath "${{ matrix.archive }}" -Force
           Pop-Location
+
+      # Serve the requested release asset from dist so the installers can run
+      # before the archives are published.
+      - name: Install archive and run both commands
+        if: runner.os != 'Windows'
+        shell: sh
+        env:
+          IR_INSTALL_DIR: ${{ runner.temp }}/ir-bin
+          IR_NO_MODIFY_PATH: "1"
+        run: |
+          curl() { cp "dist/${2##*/}" "$4"; } # curl -fsSL URL -o FILE
+          (. ./scripts/install.sh)
+          "$IR_INSTALL_DIR/ir" --version
+          "$IR_INSTALL_DIR/rx" --version
+
+      - name: Install archive and run both commands (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          IR_INSTALL_DIR: ${{ runner.temp }}/ir-bin
+          IR_NO_MODIFY_PATH: "1"
+        run: |
+          function Invoke-WebRequest([uri]$Uri, [string]$OutFile) {
+            Copy-Item (Join-Path dist $Uri.Segments[-1]) $OutFile
+          }
+          & ./scripts/install.ps1
+          & "$env:IR_INSTALL_DIR/ir.exe" --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:IR_INSTALL_DIR/rx.exe" --version
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -137,6 +162,9 @@ jobs:
             manylinux: "off"
           - os: windows-2022
             target: x86_64-pc-windows-msvc
+            manylinux: "off"
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
             manylinux: "off"
 
     steps:
@@ -245,6 +273,7 @@ jobs:
             ir-x86_64-unknown-linux-gnu.tar.gz
             ir-aarch64-unknown-linux-gnu.tar.gz
             ir-x86_64-pc-windows-msvc.zip
+            ir-aarch64-pc-windows-msvc.zip
           )
           for asset in "${expected[@]}"; do
             test -f "$asset" || { echo "missing expected asset: $asset" >&2; exit 1; }
